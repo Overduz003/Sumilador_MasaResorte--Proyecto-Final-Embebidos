@@ -16,10 +16,17 @@
 
 Hicimos que un actuador **se comporte como si fuera un sistema masa-resorte-amortiguador virtual**, sin usar sensores caros de fuerza o torque. En lugar de eso, **estimamos el torque a partir de la corriente del motor** (sensor INA219) y lo usamos dentro de dos estrategias de control:
 
-- **Control de impedancia**: el robot *responde con fuerza* cuando alguien lo mueve.
-- **Control de admitancia**: el robot *responde con movimiento* cuando alguien lo empuja.
+- **Control de impedancia**: el sistema *responde con fuerza* cuando alguien lo mueve.
+- **Control de admitancia**: el sistema *responde con movimiento* cuando alguien lo empuja.
 
-Se implementó en dos plataformas (un servo inteligente y un motor DC con encoder), ambas controladas por un **ESP32 con FreeRTOS**, y se validó en tiempo real cambiando los parámetros desde teclado/monitor serial para obtener respuestas **oscilatoria, sub-amortiguada, críticamente amortiguada y amortiguada**.
+Se implementó en dos plataformas, ambas controladas por un **ESP32 con FreeRTOS**:
+
+| Plataforma | Control implementado |
+|---|---|
+| **Servomotor inteligente** Hiwonder HTD-35H | **Admitancia** |
+| **Motor DC** con encoder | **Impedancia y admitancia** |
+
+Se validó en tiempo real cambiando los parámetros desde teclado/monitor serial para obtener respuestas **oscilatoria, sub-amortiguada, críticamente amortiguada y amortiguada**.
 
 ---
 
@@ -32,7 +39,7 @@ Se implementó en dos plataformas (un servo inteligente y un motor DC con encode
 5. [Componentes de hardware](#5-componentes-de-hardware)
 6. [Comunicación y sensores](#6-comunicación-y-sensores)
 7. [Software en tiempo real (FreeRTOS)](#7-software-en-tiempo-real-freertos)
-8. [Control de impedancia](#8-control-de-impedancia)
+8. [Control de impedancia y admitancia](#8-control-de-impedancia-y-admitancia)
 9. [Filtros EMA](#9-filtros-ema)
 10. [Resultados y demostraciones](#10-resultados-y-demostraciones)
 11. [Trabajo futuro](#11-trabajo-futuro)
@@ -47,9 +54,8 @@ Los sistemas robóticos rígidos **no ofrecen una interacción física segura y 
 
 Los sistemas comerciales usan sensores de torque o fuerza de alto costo. Nuestra propuesta:
 
-- Implementa **control de impedancia** y **control de admitancia**.
-- **Estima el torque con la corriente** medida (INA219 por I²C) en un motor DC.
-- Controla además un **servomotor inteligente Hiwonder HTD-35H**.
+- Implementa **control de admitancia** en un **servomotor inteligente Hiwonder HTD-35H**.
+- Implementa **control de impedancia y de admitancia** en un **motor DC**, **estimando el torque con la corriente** medida (INA219 por I²C).
 - Ejecuta ambos controladores bajo **FreeRTOS**, con una **interfaz HMI** (terminal) y **validación en tiempo real**.
 - Está diseñada para **escalar a múltiples grados de libertad**.
 
@@ -70,19 +76,17 @@ El proyecto tiene **dos prototipos** que se complementan.
 ### Sistema principal: arquitectura distribuida (servo)
 
 - La **HMI** y el **control de admitancia** corren directamente en un **ESP32 (FreeRTOS)**.
-- Se comunica por **UART** con un **convertidor de nivel lógico (3.3 V ↔ 5 V)** hacia el servomotor **Hiwonder HTD-35H**.
+- Se comunica por **UART** con un **convertidor de nivel lógico (3.3 V ↔ 5 V)** hacia el servomotor **Hiwonder HTD-35H**: el ESP32 trabaja a 3.3 V y el servo a 5 V, por lo que el nivelador es necesario para comunicarse con él.
 
-<img width="792" height="528" alt="image" src="https://github.com/user-attachments/assets/03a729e6-291e-4281-9b03-280a51612271" />
-
+<img width="792" height="528" alt="Esquema servo + ESP32" src="https://github.com/user-attachments/assets/03a729e6-291e-4281-9b03-280a51612271" />
 
 ### Sistema complementario: motor DC
 
 - Controlador embebido en **ESP32** con **motor DC**, **puente H IBT-2** (BTS7960) y **sensor de corriente INA219 (I²C)**.
 - Permite **interacción física manual** y el **ajuste del amortiguamiento (B)** en vivo mediante el monitor serial (`Serial_Task`).
-- Implemetacion de control de **impedancia** como de **admitancia**.
+- Implementa control de **impedancia** y de **admitancia**.
 
-<img width="798" height="445" alt="image" src="https://github.com/user-attachments/assets/a4a3f602-adc3-43f2-8851-a34b73861bf9" />
-
+<img width="798" height="445" alt="Esquema motor DC + ESP32" src="https://github.com/user-attachments/assets/a4a3f602-adc3-43f2-8851-a34b73861bf9" />
 
 ## 5. Componentes de hardware
 
@@ -90,6 +94,7 @@ El proyecto tiene **dos prototipos** que se complementan.
 |---|---|
 | **Servomotor HTD-35H** (Hiwonder) | Actuador inteligente del sistema principal |
 | **ESP32** | Microcontrolador principal (FreeRTOS, control, HMI) |
+| **Nivelador de voltaje 3.3 V ↔ 5 V** | Permite la comunicación UART entre el ESP32 y el servo |
 | **BTS7960 / IBT-2** | Puente H para manejar el motor DC |
 | **Motor DC JGA25-370** | Actuador del sistema complementario (con encoder en cuadratura) |
 | **INA219** | Sensor de corriente por I²C (base de la estimación de torque) |
@@ -105,7 +110,7 @@ El proyecto tiene **dos prototipos** que se complementan.
 
 ## 7. Software en tiempo real (FreeRTOS)
 
-**¿Por qué FreeRTOS?** Se necesita **determinismo temporal** para muestrear el potenciómetro **sin jitter** mientras se atiende la interfaz de usuario (LCD/teclado) y la transmisión serial hacia la Jetson.
+**¿Por qué FreeRTOS?** Se necesita **determinismo temporal** para muestrear el potenciómetro **sin jitter** mientras se atiende la interfaz de usuario (LCD/teclado) y la transmisión serial (monitor serial).
 
 **Distribución dual-core (SMP):**
 
@@ -117,9 +122,9 @@ El proyecto tiene **dos prototipos** que se complementan.
 
 **Sincronización:** una **cola de longitud 1** (`colaADC`) con `xQueueOverwrite` y `xQueuePeek` garantiza acceso **thread-safe** siempre al **dato más reciente** y **sin bloqueos**.
 
-## 8. Control de impedancia
+## 8. Control de impedancia y admitancia
 
-**Ecuación dinámica virtual:**
+**Ecuación dinámica virtual** (modelo masa-resorte-amortiguador):
 
 ```
 τ_ext = M_d · ë + B_d · ė + K_d · e
@@ -127,11 +132,21 @@ El proyecto tiene **dos prototipos** que se complementan.
 
 donde `e` es el error de posición, y `M_d`, `B_d`, `K_d` son la masa, el amortiguamiento y la rigidez **deseados** (virtuales).
 
-Se implementaron tres modos:
+- En **impedancia**, el sistema usa esta ecuación para calcular el **torque** a aplicar a partir del movimiento medido.
+- En **admitancia**, la misma ecuación se usa al revés: a partir del **torque externo** se calcula el **movimiento** que el sistema debe realizar.
 
-1. **Control de impedancia principal (Jetson + servo):** convierte la **masa ingresada en gramos a inercia rotacional**, **compensa la gravedad** y la **fuerza contraelectromotriz**.
-2. **Modo oscilación y compliancia (potenciómetro):** variación continua de **frecuencia (0.2 – 2.5 Hz)**, **compensación inercial de corriente en vacío** y **liberación automática de torque** al detectar fuerza externa.
-3. **Control de impedancia directo (motor DC):** **lazo interno PI de torque** que traduce el torque deseado en **PWM a 200 Hz**, permitiendo **ajustar B en vivo vía Serial**.
+### Servo (solo admitancia)
+
+- **Control de admitancia:** convierte la **masa ingresada en gramos a inercia rotacional**, **compensa la gravedad** y la **fuerza contraelectromotriz**.
+
+### Motor DC (impedancia y admitancia)
+
+- **Control de impedancia directo:** **lazo interno PI de torque** que traduce el torque deseado en **PWM a 200 Hz**, permitiendo **ajustar B en vivo vía Serial**.
+- **Control de admitancia:** el torque externo se estima con la corriente del INA219.
+
+### Modo oscilación y compliancia (potenciómetro)
+
+Variación continua de **frecuencia (0.2 – 2.5 Hz)**, **compensación inercial de corriente en vacío** y **liberación automática de torque** al detectar fuerza externa.
 
 ## 9. Filtros EMA
 
