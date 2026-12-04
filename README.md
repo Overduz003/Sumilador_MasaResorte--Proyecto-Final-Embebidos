@@ -69,17 +69,20 @@ El proyecto tiene **dos prototipos** que se complementan.
 
 ### Sistema principal: arquitectura distribuida (servo)
 
-- La **HMI** y el **control de impedancia** corren directamente en un **ESP32 (FreeRTOS)**.
+- La **HMI** y el **control de admitancia** corren directamente en un **ESP32 (FreeRTOS)**.
 - Se comunica por **UART** con un **convertidor de nivel lógico (3.3 V ↔ 5 V)** hacia el servomotor **Hiwonder HTD-35H**.
 
-![Esquema servo + ESP32](assets/esquema-servo-esp32.png)
+<img width="792" height="528" alt="image" src="https://github.com/user-attachments/assets/03a729e6-291e-4281-9b03-280a51612271" />
 
-### Sistema complementario: validación háptica directa (motor DC)
+
+### Sistema complementario: motor DC
 
 - Controlador embebido en **ESP32** con **motor DC**, **puente H IBT-2** (BTS7960) y **sensor de corriente INA219 (I²C)**.
 - Permite **interacción física manual** y el **ajuste del amortiguamiento (B)** en vivo mediante el monitor serial (`Serial_Task`).
+- Implemetacion de control de **impedancia** como de **admitancia**.
 
-![Esquema motor DC + ESP32](assets/esquema-motor-dc.png)
+<img width="798" height="445" alt="image" src="https://github.com/user-attachments/assets/a4a3f602-adc3-43f2-8851-a34b73861bf9" />
+
 
 ## 5. Componentes de hardware
 
