@@ -179,14 +179,17 @@ Al quitar el amortiguamiento (B = 0) el sistema pasa de una respuesta amortiguad
 - **Admitancia:** se observaron las respuestas **sub-amortiguada**, **críticamente amortiguada** y **amortiguada**.
 - **Impedancia:** se **cambió el factor de amortiguamiento desde el monitor serial** y se observaron las respuestas **oscilatoria**, **sub-amortiguada** y **amortiguada**.
 
-> 💡 Agrega aquí tus GIFs/videos de las demostraciones, por ejemplo: `![Demo admitancia](assets/demo-admitancia.gif)`
+
+
+**Admitancia**
+https://github.com/user-attachments/assets/5d05cc90-8fd0-4f3a-b492-ae810985d001
+
+**Impedancia**
+
+https://github.com/user-attachments/assets/a9994903-fdf9-4301-8ff0-aa9b557dd532
+
 
 ## 11. Trabajo futuro
 
 La arquitectura está diseñada para **escalar a múltiples grados de libertad**.
 
----
-
-## Gracias
-
-Gracias por su tiempo y atención.
