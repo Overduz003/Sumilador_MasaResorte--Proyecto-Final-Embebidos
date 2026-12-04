@@ -12,7 +12,7 @@
 
 ---
 
-## Resumen (TL;DR)
+## Resumen
 
 Hicimos que un actuador **se comporte como si fuera un sistema masa-resorte-amortiguador virtual**, sin usar sensores caros de fuerza o torque. En lugar de eso, **estimamos el torque a partir de la corriente del motor** (sensor INA219) y lo usamos dentro de dos estrategias de control:
 
